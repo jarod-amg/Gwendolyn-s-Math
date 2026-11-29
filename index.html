@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#ffd6e7">
+<title>Gwendolyn's Math</title>
+<style>
+  /* Whole page: one full-screen room, no scrolling, no zooming. */
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+    background: #ffd6e7;
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+    -webkit-user-select: none; user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: none;
+  }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #fx { pointer-events: none; z-index: 30; }   /* sparkles draw on top of everything */
+
+  /* Coin counter, top-right corner. */
+  #coins {
+    position: fixed; top: max(16px, env(safe-area-inset-top)); right: 16px; z-index: 10;
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 22px 10px 12px; border-radius: 999px;
+    background: #fff; box-shadow: 0 4px 0 #e7b23a, 0 6px 16px rgba(0,0,0,.15);
+    font-size: 36px; font-weight: bold; color: #7a4b00;
+    transition: transform .15s;
+  }
+  #coins.bump { transform: scale(1.25); }
+
+  /* A gold coin drawn with CSS (used in the counter, the quiz and the flying coin). */
+  .coin {
+    width: 48px; height: 48px; border-radius: 50%; flex: none;
+    background: radial-gradient(circle at 35% 30%, #fff6b0 0 18%, #ffd23f 19% 62%, #e7a51b 63%);
+    box-shadow: inset 0 0 0 4px #f0b52a, 0 2px 0 #b97a0c;
+    display: grid; place-items: center; color: #b97a0c; font-size: 26px; font-weight: bold;
+  }
+  .coin::after { content: "★"; }
+
+  /* The big "Maths !" button, bottom middle. */
+  #mathBtn {
+    position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); z-index: 10;
+    transform: translateX(-50%);
+    min-width: 240px; min-height: 96px; padding: 0 44px; border: 0; border-radius: 999px;
+    background: linear-gradient(#7ee08a, #3fbf55); color: #fff;
+    font: inherit; font-size: 48px; font-weight: bold; letter-spacing: 1px;
+    text-shadow: 0 3px 0 rgba(0,0,0,.18);
+    box-shadow: 0 8px 0 #2a8f3c, 0 12px 24px rgba(0,0,0,.2);
+  }
+  #mathBtn:active { transform: translateX(-50%) translateY(6px); box-shadow: 0 2px 0 #2a8f3c; }
+
+  /* Quiz window: dims the room and shows one math fact with 4 answers. */
+  #quiz {
+    position: fixed; inset: 0; z-index: 20;
+    display: none; align-items: center; justify-content: center;
+    background: rgba(70, 30, 90, .45);
+  }
+  #quiz.open { display: flex; }
+  #card {
+    width: min(92vw, 600px); box-sizing: border-box; padding: 28px;
+    background: #fffaf0; border-radius: 32px; text-align: center;
+    box-shadow: 0 10px 0 #e2c9a6, 0 20px 40px rgba(0,0,0,.25);
+    animation: pop .25s ease-out;
+  }
+  @keyframes pop { from { transform: scale(.7); opacity: 0; } }
+  #question { font-size: clamp(56px, 13vw, 96px); font-weight: bold; color: #5b2a86; margin: 4px 0 22px; }
+  #answers { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  #answers button {
+    min-height: 100px; border: 0; border-radius: 24px;
+    font: inherit; font-size: clamp(40px, 9vw, 60px); font-weight: bold; color: #fff;
+    box-shadow: 0 7px 0 rgba(0,0,0,.2);
+  }
+  #answers button:nth-child(1) { background: #ff7aa8; }
+  #answers button:nth-child(2) { background: #5fb8ff; }
+  #answers button:nth-child(3) { background: #ffb13d; }
+  #answers button:nth-child(4) { background: #a77bff; }
+  #answers button:active { transform: translateY(5px); box-shadow: 0 2px 0 rgba(0,0,0,.2); }
+  #answers button.right { background: #3fbf55 !important; outline: 6px solid #fff; outline-offset: -10px; }
+  #answers button.faded { opacity: .35; }
+  #answers.locked button { pointer-events: none; }
+  #feedback { min-height: 60px; margin-top: 20px; font-size: 34px; font-weight: bold; color: #5b2a86; }
+  #nextBtn {
+    display: none; margin: 14px auto 0; min-height: 80px; padding: 0 40px; border: 0; border-radius: 999px;
+    background: #5b2a86; color: #fff; font: inherit; font-size: 34px; font-weight: bold;
+    box-shadow: 0 6px 0 #3a1858;
+  }
+
+  /* Coin that flies from the quiz up to the counter. */
+  #flyCoin { position: fixed; z-index: 40; display: none; pointer-events: none;
+             transition: transform .8s cubic-bezier(.5,-0.4,.6,1), opacity .2s .7s; }
+</style>
+</head>
+<body>
+<canvas id="room"></canvas>
+<canvas id="fx"></canvas>
+
+<div id="coins"><div class="coin"></div><span id="coinCount">0</span></div>
+<button id="mathBtn">Maths !</button>
+
+<div id="quiz">
+  <div id="card">
+    <div id="question"></div>
+    <div id="answers"></div>
+    <div id="feedback"></div>
+    <button id="nextBtn">Continuer</button>
+  </div>
+</div>
+<div id="flyCoin" class="coin"></div>
+
+<script>
+// ===== Setup =====
+const room = document.getElementById('room'), ctx = room.getContext('2d');
+const fx = document.getElementById('fx'), fctx = fx.getContext('2d');
+let W = 0, H = 0, floorTop = 0;
+
+// The character: position is stored as fractions of the floor so it survives turning the tablet.
+const hero = { fx: 0.5, fy: 0.55, tx: 0.5, ty: 0.55, facing: 1, walk: 0, moving: false };
+let tapMark = null;          // little ring where the floor was tapped
+let cloudX = 0;              // drifting cloud in the window
+let sparkles = [];           // particles on the effects canvas
+
+function resize() {
+  const dpr = window.devicePixelRatio || 1;
+  W = window.innerWidth; H = window.innerHeight;
+  for (const c of [room, fx]) {
+    c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
+    c.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  floorTop = Math.round(H * (H > W ? 0.58 : 0.55));   // wall above, floor below
+}
+window.addEventListener('resize', resize);
+resize();
+
+// Convert floor fractions to screen pixels (feet position).
+function heroPx(fxv, fyv) {
+  const margin = W * 0.08;
+  return { x: margin + fxv * (W - 2 * margin), y: floorTop + 20 + fyv * (H - floorTop - 40) };
+}
+// The character gets a bit bigger nearer the front of the room.
+function heroSize(y) {
+  const base = Math.min(W, H) * 0.26;
+  const depth = (y - floorTop) / (H - floorTop);
+  return base * (0.8 + 0.35 * depth);
+}
+
+// ===== Drawing the room =====
+function drawRoom() {
+  // Wall with soft stripes
+  ctx.fillStyle = '#ffd6e7'; ctx.fillRect(0, 0, W, floorTop);
+  ctx.fillStyle = '#ffc6dd';
+  const stripe = 48;
+  for (let x = 0; x < W; x += stripe * 2) ctx.fillRect(x, 0, stripe, floorTop);
+
+  // Floor: warm wooden planks
+  const g = ctx.createLinearGradient(0, floorTop, 0, H);
+  g.addColorStop(0, '#d99a5b'); g.addColorStop(1, '#e8b37a');
+  ctx.fillStyle = g; ctx.fillRect(0, floorTop, W, H - floorTop);
+  ctx.strokeStyle = 'rgba(120, 60, 20, .25)'; ctx.lineWidth = 2;
+  let rowH = 22, y = floorTop, row = 0;
+  while (y < H) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    const plank = 180 + rowH * 4, shift = (row % 2) * plank / 2;
+    for (let x = -shift; x < W; x += plank) {
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + rowH); ctx.stroke();
+    }
+    y += rowH; rowH *= 1.12; row++;   // rows get taller toward the front
+  }
+
+  // Baseboard where wall meets floor
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, floorTop - 18, W, 18);
+  ctx.fillStyle = '#f1d3c0'; ctx.fillRect(0, floorTop - 4, W, 4);
+
+  drawWindow();
+}
+
+function drawWindow() {
+  const ww = Math.min(W * 0.36, floorTop * 0.75), wh = ww * 0.8;
+  const wx = W * 0.5 - ww / 2, wy = Math.max(floorTop * 0.18, floorTop * 0.5 - wh / 2 - 10);
+
+  // Sky, sun, grass hill, and a cloud that drifts by
+  ctx.save();
+  ctx.beginPath(); ctx.rect(wx, wy, ww, wh); ctx.clip();
+  const sky = ctx.createLinearGradient(0, wy, 0, wy + wh);
+  sky.addColorStop(0, '#6cc6ff'); sky.addColorStop(1, '#c9ecff');
+  ctx.fillStyle = sky; ctx.fillRect(wx, wy, ww, wh);
+  ctx.fillStyle = '#ffe14d';
+  ctx.beginPath(); ctx.arc(wx + ww * 0.78, wy + wh * 0.25, ww * 0.09, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#7fd36b';
+  ctx.beginPath(); ctx.ellipse(wx + ww * 0.3, wy + wh * 1.05, ww * 0.6, wh * 0.3, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#5fbf55';
+  ctx.beginPath(); ctx.ellipse(wx + ww * 0.95, wy + wh * 1.1, ww * 0.5, wh * 0.3, 0, 0, Math.PI * 2); ctx.fill();
+  const cx = wx + ((cloudX % (ww * 1.6)) - ww * 0.3), cy = wy + wh * 0.35, r = ww * 0.07;
+  ctx.fillStyle = '#fff';
+  for (const [dx, dy, k] of [[0, 0, 1], [r * 1.1, -r * 0.5, 1.2], [r * 2.2, 0, 1]]) {
+    ctx.beginPath(); ctx.arc(cx + dx, cy + dy, r * k, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+
+  // White frame with a cross in the middle
+  const f = Math.max(8, ww * 0.04);
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = f;
+  ctx.strokeRect(wx, wy, ww, wh);
+  ctx.beginPath();
+  ctx.moveTo(wx + ww / 2, wy); ctx.lineTo(wx + ww / 2, wy + wh);
+  ctx.moveTo(wx, wy + wh / 2); ctx.lineTo(wx + ww, wy + wh / 2);
+  ctx.lineWidth = f * 0.6; ctx.stroke();
+  // Window sill
+  ctx.fillStyle = '#fff';
+  roundRect(ctx, wx - f * 1.6, wy + wh + f * 0.3, ww + f * 3.2, f * 1.4, 6); ctx.fill();
+
+  // Curtains on both sides
+  ctx.fillStyle = '#a77bff';
+  for (const side of [-1, 1]) {
+    const x0 = side < 0 ? wx - f * 2.5 : wx + ww + f * 2.5;
+    const x1 = x0 + side * -ww * 0.16;
+    ctx.beginPath();
+    ctx.moveTo(x0, wy - f * 2);
+    ctx.lineTo(x1, wy - f * 2);
+    ctx.quadraticCurveTo(x1 + side * ww * 0.1, wy + wh * 0.55, x1 + side * -ww * 0.02, wy + wh + f * 2);
+    ctx.lineTo(x0, wy + wh + f * 2);
+    ctx.closePath(); ctx.fill();
+  }
+  // Curtain rod
+  ctx.fillStyle = '#7a4b00';
+  roundRect(ctx, wx - f * 4, wy - f * 3, ww + f * 8, f * 0.9, 4); ctx.fill();
+}
+
+// ===== Drawing the character (original design: round face, hair bun, purple dress) =====
+function drawHero() {
+  const p = heroPx(hero.fx, hero.fy), s = heroSize(p.y);
+  const swing = hero.moving ? Math.sin(hero.walk) : 0;
+  const bob = hero.moving ? Math.abs(Math.sin(hero.walk)) * s * 0.025 : 0;
+
+  ctx.save();
+  ctx.translate(p.x, p.y);
+
+  // Shadow on the floor
+  ctx.fillStyle = 'rgba(80, 40, 10, .22)';
+  ctx.beginPath(); ctx.ellipse(0, 0, s * 0.22, s * 0.05, 0, 0, Math.PI * 2); ctx.fill();
+
+  ctx.translate(0, -bob);
+  ctx.scale(hero.facing, 1);
+
+  // Legs and shoes
+  for (const [side, phase] of [[-1, swing], [1, -swing]]) {
+    ctx.save();
+    ctx.translate(side * s * 0.07, -s * 0.3);
+    ctx.rotate(phase * 0.35);
+    ctx.fillStyle = '#f2b98f'; ctx.fillRect(-s * 0.03, 0, s * 0.06, s * 0.26);
+    ctx.fillStyle = '#ff5d8f';
+    roundRect(ctx, -s * 0.045, s * 0.25, s * 0.11, s * 0.06, s * 0.03); ctx.fill();
+    ctx.restore();
+  }
+
+  // Arms (swing opposite to legs)
+  ctx.fillStyle = '#f2b98f';
+  for (const [side, phase] of [[-1, -swing], [1, swing]]) {
+    ctx.save();
+    ctx.translate(side * s * 0.15, -s * 0.6);
+    ctx.rotate(phase * 0.4 + side * 0.25);
+    roundRect(ctx, -s * 0.03, 0, s * 0.06, s * 0.24, s * 0.03); ctx.fill();
+    ctx.restore();
+  }
+
+  // Dress
+  ctx.fillStyle = '#8e5cf7';
+  ctx.beginPath();
+  ctx.moveTo(-s * 0.12, -s * 0.64);
+  ctx.lineTo(s * 0.12, -s * 0.64);
+  ctx.lineTo(s * 0.22, -s * 0.28);
+  ctx.lineTo(-s * 0.22, -s * 0.28);
+  ctx.closePath(); ctx.fill();
+  // Yellow star on the dress
+  ctx.fillStyle = '#ffd23f'; star(ctx, 0, -s * 0.44, s * 0.06, s * 0.025); ctx.fill();
+
+  // Head
+  const hy = -s * 0.8, hr = s * 0.17;
+  ctx.fillStyle = '#5b3a29';   // hair behind the head
+  ctx.beginPath(); ctx.arc(0, hy, hr * 1.12, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(-hr * 0.2, hy - hr * 1.15, hr * 0.5, 0, Math.PI * 2); ctx.fill();   // bun
+  ctx.fillStyle = '#ff5d8f';   // hair bow
+  ctx.beginPath(); ctx.arc(hr * 0.35, hy - hr * 0.95, hr * 0.22, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#f2b98f';   // face
+  ctx.beginPath(); ctx.arc(hr * 0.08, hy + hr * 0.08, hr * 0.92, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#5b3a29';   // bangs
+  ctx.beginPath(); ctx.ellipse(-hr * 0.05, hy - hr * 0.62, hr * 0.85, hr * 0.38, -0.15, 0, Math.PI * 2); ctx.fill();
+  // Eyes, cheeks, smile (looking the way she walks)
+  ctx.fillStyle = '#2b1a12';
+  ctx.beginPath(); ctx.arc(hr * 0.05, hy + hr * 0.1, hr * 0.1, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(hr * 0.5, hy + hr * 0.1, hr * 0.1, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(255, 105, 140, .45)';
+  ctx.beginPath(); ctx.arc(-hr * 0.15, hy + hr * 0.42, hr * 0.14, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(hr * 0.72, hy + hr * 0.42, hr * 0.14, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#2b1a12'; ctx.lineWidth = Math.max(2, hr * 0.07); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(hr * 0.28, hy + hr * 0.35, hr * 0.2, 0.2, Math.PI - 0.2); ctx.stroke();
+
+  ctx.restore();
+}
+
+// ===== Small drawing helpers =====
+function roundRect(c, x, y, w, h, r) {
+  c.beginPath();
+  c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+}
+function star(c, x, y, outer, inner) {
+  c.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 ? inner : outer, a = -Math.PI / 2 + i * Math.PI / 5;
+    c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+  }
+  c.closePath();
+}
+
+// ===== Tapping the floor makes the character walk there =====
+room.addEventListener('pointerdown', (e) => {
+  if (e.clientY < floorTop) return;               // only the floor, not the wall
+  const margin = W * 0.08;
+  hero.tx = Math.min(1, Math.max(0, (e.clientX - margin) / (W - 2 * margin)));
+  hero.ty = Math.min(1, Math.max(0, (e.clientY - floorTop - 20) / (H - floorTop - 40)));
+  const p = heroPx(hero.tx, hero.ty);
+  tapMark = { x: p.x, y: p.y, t: 0 };
+});
+
+function updateHero(dt) {
+  const a = heroPx(hero.fx, hero.fy), b = heroPx(hero.tx, hero.ty);
+  const dx = b.x - a.x, dy = b.y - a.y, dist = Math.hypot(dx, dy);
+  const speed = Math.min(W, H) * 0.45;            // pixels per second
+  if (dist < 2) { hero.fx = hero.tx; hero.fy = hero.ty; hero.moving = false; return; }
+  hero.moving = true;
+  if (Math.abs(dx) > 1) hero.facing = dx > 0 ? 1 : -1;
+  const step = Math.min(dist, speed * dt);
+  const nx = a.x + dx / dist * step, ny = a.y + dy / dist * step;
+  const margin = W * 0.08;
+  hero.fx = (nx - margin) / (W - 2 * margin);
+  hero.fy = (ny - floorTop - 20) / (H - floorTop - 40);
+  hero.walk += dt * 12;
+}
+
+function drawTapMark(dt) {
+  if (!tapMark) return;
+  tapMark.t += dt;
+  const k = tapMark.t / 0.6;
+  if (k >= 1) { tapMark = null; return; }
+  ctx.strokeStyle = `rgba(255, 255, 255, ${1 - k})`; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.ellipse(tapMark.x, tapMark.y, 14 + k * 30, (14 + k * 30) * 0.4, 0, 0, Math.PI * 2); ctx.stroke();
+}
+
+// ===== Sparkles =====
+function burst(x, y, n = 28) {
+  const colors = ['#ffd23f', '#ff7aa8', '#5fb8ff', '#7ee08a', '#ffffff', '#a77bff'];
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, v = 150 + Math.random() * 350;
+    sparkles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120,
+      life: 0.8 + Math.random() * 0.5, age: 0, size: 8 + Math.random() * 10,
+      spin: Math.random() * 6, color: colors[i % colors.length] });
+  }
+}
+function drawSparkles(dt) {
+  fctx.clearRect(0, 0, W, H);
+  sparkles = sparkles.filter((p) => (p.age += dt) < p.life);
+  for (const p of sparkles) {
+    p.vy += 500 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.spin += dt * 5;
+    fctx.save();
+    fctx.globalAlpha = 1 - p.age / p.life;
+    fctx.translate(p.x, p.y); fctx.rotate(p.spin);
+    fctx.fillStyle = p.color; star(fctx, 0, 0, p.size, p.size * 0.45); fctx.fill();
+    fctx.restore();
+  }
+}
+
+// ===== Main loop =====
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  cloudX += dt * 18;
+  updateHero(dt);
+  drawRoom();
+  drawTapMark(dt);
+  drawHero();
+  drawSparkles(dt);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// ===== Sounds (made with the browser, no files needed) =====
+let audio = null;
+function tone(freq, start, len, type = 'triangle', vol = 0.25) {
+  audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+  const t = audio.currentTime + start;
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(vol, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.001, t + len);
+  o.connect(g).connect(audio.destination);
+  o.start(t); o.stop(t + len + 0.05);
+}
+function happySound() { [784, 988, 1175, 1568].forEach((f, i) => tone(f, i * 0.08, 0.35)); }
+function softSound()  { tone(392, 0, 0.3, 'sine', 0.18); tone(330, 0.15, 0.4, 'sine', 0.18); }
+
+// ===== Math quiz: one times-table fact, 4 answers =====
+let coins = 0, current = null, lastFact = '';
+const quiz = document.getElementById('quiz'), questionEl = document.getElementById('question');
+const answersEl = document.getElementById('answers'), feedbackEl = document.getElementById('feedback');
+const nextBtn = document.getElementById('nextBtn'), coinCountEl = document.getElementById('coinCount');
+
+function rand(lo, hi) { return lo + Math.floor(Math.random() * (hi - lo + 1)); }
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) { const j = rand(0, i); [arr[i], arr[j]] = [arr[j], arr[i]]; }
+  return arr;
+}
+
+// Pick a fact from 2 x 2 up to 12 x 12 (never the same one twice in a row).
+function newFact() {
+  let a, b;
+  do { a = rand(2, 12); b = rand(2, 12); } while (`${a}x${b}` === lastFact);
+  lastFact = `${a}x${b}`;
+  const answer = a * b;
+  // Wrong choices that look believable: a nearby table row, or close numbers.
+  const near = [(a + 1) * b, (a - 1) * b, a * (b + 1), a * (b - 1), answer + 1, answer - 1, answer + 2, answer - 2, answer + 10, answer - 10];
+  const wrong = shuffle([...new Set(near.filter((n) => n > 0 && n !== answer))]).slice(0, 3);
+  return { a, b, answer, choices: shuffle([answer, ...wrong]) };
+}
+
+function openQuiz() {
+  current = newFact();
+  questionEl.textContent = `${current.a} × ${current.b} = ?`;
+  feedbackEl.textContent = '';
+  nextBtn.style.display = 'none';
+  answersEl.className = '';
+  answersEl.innerHTML = '';
+  for (const n of current.choices) {
+    const btn = document.createElement('button');
+    btn.textContent = n;
+    btn.addEventListener('click', () => choose(n, btn));
+    answersEl.appendChild(btn);
+  }
+  quiz.classList.add('open');
+}
+
+function closeQuiz() { quiz.classList.remove('open'); }
+
+function choose(n, btn) {
+  answersEl.className = 'locked';                 // no double taps
+  const buttons = [...answersEl.children];
+  if (n === current.answer) {
+    btn.classList.add('right');
+    buttons.filter((b) => b !== btn).forEach((b) => b.classList.add('faded'));
+    feedbackEl.textContent = 'Bravo ! +1 pièce d\'or';
+    happySound();
+    const r = btn.getBoundingClientRect();
+    burst(r.left + r.width / 2, r.top + r.height / 2);
+    flyCoinFrom(r);
+    setTimeout(closeQuiz, 1500);
+  } else {
+    // Gently show the right answer, then let her continue when ready.
+    buttons.forEach((b) => b.classList.add(Number(b.textContent) === current.answer ? 'right' : 'faded'));
+    feedbackEl.textContent = `Presque ! ${current.a} × ${current.b} = ${current.answer}`;
+    softSound();
+    nextBtn.style.display = 'block';
+  }
+}
+
+// A coin flies from the answer up to the counter, then the counter goes up.
+function flyCoinFrom(r) {
+  const coin = document.getElementById('flyCoin'), target = document.querySelector('#coins .coin').getBoundingClientRect();
+  coin.style.transition = 'none';
+  coin.style.left = `${r.left + r.width / 2 - 24}px`; coin.style.top = `${r.top + r.height / 2 - 24}px`;
+  coin.style.transform = 'scale(1.6)'; coin.style.opacity = '1'; coin.style.display = 'grid';
+  coin.getBoundingClientRect();                   // let the browser place it before moving
+  coin.style.transition = '';
+  coin.style.transform = `translate(${target.left - (r.left + r.width / 2 - 24)}px, ${target.top - (r.top + r.height / 2 - 24)}px) scale(1)`;
+  coin.style.opacity = '0';
+  setTimeout(() => {
+    coin.style.display = 'none';
+    coins++; coinCountEl.textContent = coins;
+    const box = document.getElementById('coins');
+    box.classList.add('bump'); setTimeout(() => box.classList.remove('bump'), 180);
+    burst(target.left + 24, target.top + 24, 18);
+    tone(1568, 0, 0.25); tone(2093, 0.06, 0.3);
+  }, 800);
+}
+
+document.getElementById('mathBtn').addEventListener('click', openQuiz);
+nextBtn.addEventListener('click', closeQuiz);
+</script>
+</body>
+</html>

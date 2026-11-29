@@ -20,7 +20,7 @@
 
   /* Coin counter, top-right corner. */
   #coins {
-    position: fixed; top: max(16px, env(safe-area-inset-top)); right: 16px; z-index: 10;
+    position: fixed; top: max(16px, env(safe-area-inset-top)); right: 16px; z-index: 25;
     display: flex; align-items: center; gap: 12px;
     padding: 10px 22px 10px 12px; border-radius: 999px;
     background: #fff; box-shadow: 0 4px 0 #e7b23a, 0 6px 16px rgba(0,0,0,.15);
@@ -38,26 +38,32 @@
   }
   .coin::after { content: "★"; }
 
-  /* The big "Maths !" button, bottom middle. */
-  #mathBtn {
-    position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); z-index: 10;
-    transform: translateX(-50%);
-    min-width: 240px; min-height: 96px; padding: 0 44px; border: 0; border-radius: 999px;
-    background: linear-gradient(#7ee08a, #3fbf55); color: #fff;
-    font: inherit; font-size: 48px; font-weight: bold; letter-spacing: 1px;
-    text-shadow: 0 3px 0 rgba(0,0,0,.18);
-    box-shadow: 0 8px 0 #2a8f3c, 0 12px 24px rgba(0,0,0,.2);
+  /* The two big buttons at the bottom: "Maths !" and "Boutique". */
+  #bar {
+    position: fixed; left: 0; right: 0; bottom: max(24px, env(safe-area-inset-bottom)); z-index: 10;
+    display: flex; justify-content: center; gap: 20px; padding: 0 16px;
+    pointer-events: none;   /* taps between the buttons still reach the floor */
   }
-  #mathBtn:active { transform: translateX(-50%) translateY(6px); box-shadow: 0 2px 0 #2a8f3c; }
+  .bigBtn {
+    pointer-events: auto;
+    min-height: 92px; padding: 0 clamp(20px, 4vw, 40px); border: 0; border-radius: 999px; color: #fff;
+    font: inherit; font-size: clamp(34px, 6.5vw, 46px); font-weight: bold; letter-spacing: 1px;
+    text-shadow: 0 3px 0 rgba(0,0,0,.18);
+  }
+  .bigBtn:active { transform: translateY(6px); }
+  #mathBtn { background: linear-gradient(#7ee08a, #3fbf55); box-shadow: 0 8px 0 #2a8f3c, 0 12px 24px rgba(0,0,0,.2); }
+  #mathBtn:active { box-shadow: 0 2px 0 #2a8f3c; }
+  #shopBtn { background: linear-gradient(#ffa3c4, #ff5d8f); box-shadow: 0 8px 0 #c9346a, 0 12px 24px rgba(0,0,0,.2); }
+  #shopBtn:active { box-shadow: 0 2px 0 #c9346a; }
 
-  /* Quiz window: dims the room and shows one math fact with 4 answers. */
-  #quiz {
+  /* Quiz and shop windows: they dim the room. */
+  #quiz, #shop {
     position: fixed; inset: 0; z-index: 20;
     display: none; align-items: center; justify-content: center;
     background: rgba(70, 30, 90, .45);
   }
-  #quiz.open { display: flex; }
-  #card {
+  #quiz.open, #shop.open { display: flex; }
+  #card, #shopCard {
     width: min(92vw, 600px); box-sizing: border-box; padding: 28px;
     background: #fffaf0; border-radius: 32px; text-align: center;
     box-shadow: 0 10px 0 #e2c9a6, 0 20px 40px rgba(0,0,0,.25);
@@ -86,6 +92,37 @@
     box-shadow: 0 6px 0 #3a1858;
   }
 
+  /* Shop: one big button per piece of furniture, with its drawing and price. */
+  #shopCard { width: min(96vw, 860px); max-height: 94vh; overflow-y: auto; }
+  .shopTitle { font-size: 52px; font-weight: bold; color: #c9346a; margin-bottom: 16px; }
+  #shopItems { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 14px; }
+  .item {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    padding: 10px 6px 12px; border: 0; border-radius: 22px; background: #fff;
+    font: inherit; color: #5b2a86; box-shadow: 0 6px 0 #ead7c0;
+  }
+  .item canvas { position: static; width: 120px; height: 96px; }
+  .item .name { font-size: 26px; font-weight: bold; }
+  .item .price { display: flex; align-items: center; gap: 6px; font-size: 28px; font-weight: bold; color: #7a4b00; }
+  .item .price .coin { width: 30px; height: 30px; font-size: 16px; }
+  .item:disabled { filter: grayscale(1); opacity: .45; }   /* not enough coins yet */
+  .item:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 2px 0 #ead7c0; }
+  #closeShop {
+    margin: 22px auto 0; min-height: 80px; padding: 0 40px; border: 0; border-radius: 999px;
+    background: #5b2a86; color: #fff; font: inherit; font-size: 34px; font-weight: bold;
+    box-shadow: 0 6px 0 #3a1858;
+  }
+
+  /* Short message under the coin counter, like "Drag your bed anywhere!" */
+  #toast {
+    position: fixed; left: 50%; top: 110px; z-index: 15; transform: translateX(-50%);
+    max-width: 90vw; padding: 14px 26px; border-radius: 999px; background: #fff;
+    color: #5b2a86; font-size: 28px; font-weight: bold; text-align: center;
+    box-shadow: 0 6px 16px rgba(0,0,0,.15);
+    opacity: 0; transition: opacity .3s; pointer-events: none;
+  }
+  #toast.show { opacity: 1; }
+
   /* Coin that flies from the quiz up to the counter. */
   #flyCoin { position: fixed; z-index: 40; display: none; pointer-events: none;
              transition: transform .8s cubic-bezier(.5,-0.4,.6,1), opacity .2s .7s; }
@@ -96,7 +133,10 @@
 <canvas id="fx"></canvas>
 
 <div id="coins"><div class="coin"></div><span id="coinCount">0</span></div>
-<button id="mathBtn">Maths !</button>
+<div id="bar">
+  <button id="mathBtn" class="bigBtn">Maths !</button>
+  <button id="shopBtn" class="bigBtn">Boutique</button>
+</div>
 
 <div id="quiz">
   <div id="card">
@@ -106,6 +146,14 @@
     <button id="nextBtn">Continuer</button>
   </div>
 </div>
+<div id="shop">
+  <div id="shopCard">
+    <div class="shopTitle">Boutique</div>
+    <div id="shopItems"></div>
+    <button id="closeShop">Fermer</button>
+  </div>
+</div>
+<div id="toast"></div>
 <div id="flyCoin" class="coin"></div>
 
 <script>
@@ -131,6 +179,27 @@ function resize() {
 }
 window.addEventListener('resize', resize);
 resize();
+
+// ===== Furniture the shop sells (w and h are parts of the screen's short side) =====
+const CATALOG = [
+  { id: 'rug',   name: 'Tapis',    mine: 'ton tapis',     price: 3,  w: 0.50, h: 0.16, flat: true, draw: drawRug },
+  { id: 'plant', name: 'Plante',   mine: 'ta plante',     price: 3,  w: 0.22, h: 0.32, draw: drawPlant },
+  { id: 'photo', name: 'Photo',    mine: 'ta photo',      price: 4,  w: 0.22, h: 0.18, draw: drawPhoto },
+  { id: 'shelf', name: 'Étagères', mine: 'tes étagères',  price: 6,  w: 0.30, h: 0.44, draw: drawShelf },
+  { id: 'bed',   name: 'Lit',      mine: 'ton lit',       price: 10, w: 0.58, h: 0.30, draw: drawBed },
+];
+const byId = Object.fromEntries(CATALOG.map((f) => [f.id, f]));
+
+// ===== Saving: coins and furniture stay on this tablet when the game is closed =====
+// Furniture positions are stored as parts of the screen (0 to 1), anchored at the bottom middle.
+const SAVE_KEY = 'gwendolyns-math';
+function load() { try { return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; } catch { return {}; } }
+function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify({ coins, items })); } catch {} }
+const saved = load();
+let coins = Number(saved.coins) || 0;
+let items = Array.isArray(saved.items) ? saved.items.filter((it) => byId[it.id]) : [];
+document.getElementById('coinCount').textContent = coins;
+function setCoins(n) { coins = n; document.getElementById('coinCount').textContent = n; save(); }
 
 // Convert floor fractions to screen pixels (feet position).
 function heroPx(fxv, fyv) {
@@ -298,7 +367,148 @@ function drawHero() {
   ctx.restore();
 }
 
+// ===== Drawing the furniture (x, y = bottom middle; w, h = size in pixels) =====
+const WOOD = '#b9773f', WOOD_DARK = '#8a5326';
+
+function drawRug(c, x, y, w, h) {
+  const cy = y - h / 2;
+  c.fillStyle = '#5fb8ff';
+  c.beginPath(); c.ellipse(x, cy, w / 2, h / 2, 0, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = '#fff'; c.lineWidth = Math.max(2, h * 0.06); c.setLineDash([h * 0.15, h * 0.1]);
+  c.beginPath(); c.ellipse(x, cy, w * 0.4, h * 0.36, 0, 0, Math.PI * 2); c.stroke();
+  c.setLineDash([]);
+  c.fillStyle = '#ffd23f';
+  c.beginPath(); c.ellipse(x, cy, w * 0.2, h * 0.17, 0, 0, Math.PI * 2); c.fill();
+}
+
+function drawPlant(c, x, y, w, h) {
+  const potH = h * 0.34, potW = w * 0.62;
+  // Leaves fan out from the top of the pot (dark first, lighter on top)
+  for (const [color, k] of [['#3fbf55', 1], ['#7ee08a', 0.55]]) {
+    c.fillStyle = color;
+    for (const [a, len] of [[-0.6, 0.5], [-0.3, 0.6], [0, 0.64], [0.3, 0.6], [0.6, 0.5]]) {
+      c.save(); c.translate(x, y - potH); c.rotate(a);
+      c.beginPath(); c.ellipse(0, -h * len / 2, w * 0.12 * k, h * len / 2 * k, 0, 0, Math.PI * 2); c.fill();
+      c.restore();
+    }
+  }
+  // A pink flower
+  c.fillStyle = '#ff7aa8';
+  for (let i = 0; i < 5; i++) {
+    const a = i * Math.PI * 2 / 5;
+    c.beginPath(); c.arc(x + w * 0.18 + Math.cos(a) * w * 0.06, y - h * 0.72 + Math.sin(a) * w * 0.06, w * 0.05, 0, Math.PI * 2); c.fill();
+  }
+  c.fillStyle = '#ffd23f';
+  c.beginPath(); c.arc(x + w * 0.18, y - h * 0.72, w * 0.045, 0, Math.PI * 2); c.fill();
+  // Pot with a rim
+  c.fillStyle = '#e07a4f';
+  c.beginPath();
+  c.moveTo(x - potW / 2, y - potH); c.lineTo(x + potW / 2, y - potH);
+  c.lineTo(x + potW * 0.38, y); c.lineTo(x - potW * 0.38, y);
+  c.closePath(); c.fill();
+  c.fillStyle = '#c9603a';
+  roundRect(c, x - potW * 0.56, y - potH * 1.08, potW * 1.12, potH * 0.26, potH * 0.08); c.fill();
+}
+
+function drawPhoto(c, x, y, w, h) {
+  const t = Math.min(w, h) * 0.1, l = x - w / 2, top = y - h;
+  c.fillStyle = '#c98a3c'; roundRect(c, l, top, w, h, t * 0.6); c.fill();
+  // The picture inside: sky, sun, a hill and a big heart
+  c.save();
+  c.beginPath(); c.rect(l + t, top + t, w - 2 * t, h - 2 * t); c.clip();
+  c.fillStyle = '#bfe8ff'; c.fillRect(l + t, top + t, w - 2 * t, h - 2 * t);
+  c.fillStyle = '#ffe14d';
+  c.beginPath(); c.arc(l + w * 0.28, top + h * 0.32, h * 0.12, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#7fd36b';
+  c.beginPath(); c.ellipse(x, y - t, w * 0.6, h * 0.25, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#ff5d8f'; heart(c, x + w * 0.14, top + h * 0.48, h * 0.26);
+  c.restore();
+}
+
+function drawShelf(c, x, y, w, h) {
+  const t = w * 0.07, l = x - w / 2, top = y - h;
+  const rows = 3, rowH = (h - 2 * t) / rows;
+  const colors = ['#ff7aa8', '#5fb8ff', '#ffd23f', '#7ee08a', '#a77bff', '#ff9f43'];
+  c.fillStyle = WOOD; roundRect(c, l, top, w, h, t * 0.5); c.fill();
+  c.fillStyle = WOOD_DARK; c.fillRect(l + t, top + t, w - 2 * t, h - 2 * t);
+  for (let r = 0; r < rows; r++) {
+    const bottom = top + t + rowH * (r + 1) - t * 0.5;
+    c.fillStyle = WOOD; c.fillRect(l + t, bottom, w - 2 * t, t * 0.5);   // the shelf board
+    // Books of different colors and heights (the same every time)
+    const end = l + t + (w - 2 * t) * [0.92, 0.6, 0.8][r];
+    let bx = l + t * 1.3, k = r * 4;
+    while (bx + w * 0.08 < end) {
+      const bw = w * (0.07 + (k % 3) * 0.012), bh = rowH * (0.55 + ((k * 37) % 10) / 40);
+      c.fillStyle = colors[k % colors.length];
+      c.fillRect(bx, bottom - bh, bw, bh);
+      bx += bw + Math.max(1, w * 0.008); k++;
+    }
+  }
+}
+
+function drawBed(c, x, y, w, h) {
+  const l = x - w / 2, r = x + w / 2, legH = h * 0.12;
+  const frameTop = y - legH - h * 0.14, mattressTop = frameTop - h * 0.2;
+  c.fillStyle = WOOD;
+  roundRect(c, l, y - h, w * 0.1, h, w * 0.03); c.fill();            // headboard (left)
+  c.fillRect(l, frameTop, w, h * 0.14);                                // frame
+  c.fillRect(l + w * 0.02, y - legH, w * 0.05, legH);                  // legs
+  c.fillRect(r - w * 0.07, y - legH, w * 0.05, legH);
+  c.fillStyle = '#fff';
+  roundRect(c, l + w * 0.08, mattressTop, w * 0.86, h * 0.2, h * 0.06); c.fill();   // mattress
+  c.fillStyle = '#ffe3ef';
+  c.beginPath(); c.ellipse(l + w * 0.2, mattressTop - h * 0.04, w * 0.09, h * 0.1, 0, 0, Math.PI * 2); c.fill();   // pillow
+  c.fillStyle = '#a77bff';
+  roundRect(c, l + w * 0.32, mattressTop - h * 0.04, w * 0.62, h * 0.34, h * 0.06); c.fill();   // blanket
+  c.fillStyle = 'rgba(255, 255, 255, .7)';                             // white dots on the blanket
+  for (let i = 0; i < 5; i++) for (let j = 0; j < 2; j++) {
+    c.beginPath(); c.arc(l + w * (0.39 + i * 0.11), mattressTop + h * (0.04 + j * 0.14), h * 0.03, 0, Math.PI * 2); c.fill();
+  }
+  c.fillStyle = WOOD;
+  roundRect(c, r - w * 0.08, y - h * 0.6, w * 0.08, h * 0.6, w * 0.03); c.fill();   // footboard (right)
+}
+
+// Where a piece of furniture is on the screen, in pixels.
+function itemBox(it) {
+  const f = byId[it.id], u = Math.min(W, H);
+  const w = f.w * u, h = f.h * u, x = it.x * W, y = it.y * H;
+  return { x, y, w, h, left: x - w / 2, right: x + w / 2, top: y - h, bottom: y };
+}
+
+// Rugs go under everything; the rest is drawn back to front.
+function sortedItems() {
+  return [...items].sort((a, b) => (byId[b.id].flat ? 1 : 0) - (byId[a.id].flat ? 1 : 0) || a.y - b.y);
+}
+
+function drawItem(it) {
+  const b = itemBox(it);
+  ctx.save();
+  if (press && press.item === it && press.dragging) {   // lift it a little while dragging
+    ctx.translate(b.x, b.y); ctx.scale(1.06, 1.06); ctx.translate(-b.x, -b.y - 8);
+  }
+  byId[it.id].draw(ctx, b.x, b.y, b.w, b.h);
+  ctx.restore();
+}
+
+// Furniture and the character, so whoever is nearer the front is drawn on top.
+function drawScene(dt) {
+  const heroY = heroPx(hero.fx, hero.fy).y;
+  let heroDrawn = false;
+  for (const it of sortedItems()) {
+    if (!heroDrawn && !byId[it.id].flat && it.y * H > heroY) { drawTapMark(dt); drawHero(); heroDrawn = true; }
+    drawItem(it);
+  }
+  if (!heroDrawn) { drawTapMark(dt); drawHero(); }
+}
+
 // ===== Small drawing helpers =====
+function heart(c, x, y, s) {
+  c.beginPath();
+  c.moveTo(x, y + s * 0.4);
+  c.bezierCurveTo(x - s * 0.9, y - s * 0.2, x - s * 0.45, y - s * 0.85, x, y - s * 0.35);
+  c.bezierCurveTo(x + s * 0.45, y - s * 0.85, x + s * 0.9, y - s * 0.2, x, y + s * 0.4);
+  c.fill();
+}
 function roundRect(c, x, y, w, h, r) {
   c.beginPath();
   c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
@@ -313,15 +523,54 @@ function star(c, x, y, outer, inner) {
   c.closePath();
 }
 
-// ===== Tapping the floor makes the character walk there =====
-room.addEventListener('pointerdown', (e) => {
-  if (e.clientY < floorTop) return;               // only the floor, not the wall
+// ===== Touching the room: tap the floor to walk, drag furniture to move it =====
+let press = null;   // the finger that is down right now, and the furniture under it (if any)
+
+function walkTo(x, y) {
+  if (y < floorTop) return;                       // only the floor, not the wall
   const margin = W * 0.08;
-  hero.tx = Math.min(1, Math.max(0, (e.clientX - margin) / (W - 2 * margin)));
-  hero.ty = Math.min(1, Math.max(0, (e.clientY - floorTop - 20) / (H - floorTop - 40)));
+  hero.tx = Math.min(1, Math.max(0, (x - margin) / (W - 2 * margin)));
+  hero.ty = Math.min(1, Math.max(0, (y - floorTop - 20) / (H - floorTop - 40)));
   const p = heroPx(hero.tx, hero.ty);
   tapMark = { x: p.x, y: p.y, t: 0 };
+}
+
+// Keep furniture fully on the screen.
+function moveItem(it, x, y) {
+  const b = itemBox(it);
+  it.x = Math.min(W - b.w / 2, Math.max(b.w / 2, x)) / W;
+  it.y = Math.min(H, Math.max(b.h, y)) / H;
+}
+
+room.addEventListener('pointerdown', (e) => {
+  const x = e.clientX, y = e.clientY, list = sortedItems();
+  let hit = null;
+  for (let i = list.length - 1; i >= 0; i--) {    // front-most furniture first
+    const b = itemBox(list[i]);
+    if (x >= b.left && x <= b.right && y >= b.top && y <= b.bottom) { hit = list[i]; break; }
+  }
+  press = { id: e.pointerId, x0: x, y0: y, item: hit, dragging: false,
+            ox: hit ? hit.x * W - x : 0, oy: hit ? hit.y * H - y : 0 };
+  room.setPointerCapture(e.pointerId);
+  if (!hit) walkTo(x, y);
 });
+
+room.addEventListener('pointermove', (e) => {
+  if (!press || e.pointerId !== press.id || !press.item) return;
+  // A small wiggle is still a tap; a real slide starts a drag.
+  if (!press.dragging && Math.hypot(e.clientX - press.x0, e.clientY - press.y0) < 12) return;
+  press.dragging = true;
+  moveItem(press.item, e.clientX + press.ox, e.clientY + press.oy);
+});
+
+function endPress(e) {
+  if (!press || e.pointerId !== press.id) return;
+  if (press.item && !press.dragging) walkTo(press.x0, press.y0);   // a tap on a rug still walks there
+  if (press.dragging) save();
+  press = null;
+}
+room.addEventListener('pointerup', endPress);
+room.addEventListener('pointercancel', endPress);
 
 function updateHero(dt) {
   const a = heroPx(hero.fx, hero.fy), b = heroPx(hero.tx, hero.ty);
@@ -377,8 +626,7 @@ function frame(now) {
   cloudX += dt * 18;
   updateHero(dt);
   drawRoom();
-  drawTapMark(dt);
-  drawHero();
+  drawScene(dt);
   drawSparkles(dt);
   requestAnimationFrame(frame);
 }
@@ -401,7 +649,7 @@ function happySound() { [784, 988, 1175, 1568].forEach((f, i) => tone(f, i * 0.0
 function softSound()  { tone(392, 0, 0.3, 'sine', 0.18); tone(330, 0.15, 0.4, 'sine', 0.18); }
 
 // ===== Math quiz: one times-table fact, 4 answers =====
-let coins = 0, current = null, lastFact = '';
+let current = null, lastFact = '';
 const quiz = document.getElementById('quiz'), questionEl = document.getElementById('question');
 const answersEl = document.getElementById('answers'), feedbackEl = document.getElementById('feedback');
 const nextBtn = document.getElementById('nextBtn'), coinCountEl = document.getElementById('coinCount');
@@ -475,7 +723,7 @@ function flyCoinFrom(r) {
   coin.style.opacity = '0';
   setTimeout(() => {
     coin.style.display = 'none';
-    coins++; coinCountEl.textContent = coins;
+    setCoins(coins + 1);
     const box = document.getElementById('coins');
     box.classList.add('bump'); setTimeout(() => box.classList.remove('bump'), 180);
     burst(target.left + 24, target.top + 24, 18);
@@ -485,6 +733,58 @@ function flyCoinFrom(r) {
 
 document.getElementById('mathBtn').addEventListener('click', openQuiz);
 nextBtn.addEventListener('click', closeQuiz);
+
+// ===== Shop: buy furniture with gold coins =====
+const shop = document.getElementById('shop'), shopItemsEl = document.getElementById('shopItems');
+
+function openShop() {
+  shopItemsEl.innerHTML = '';
+  const dpr = window.devicePixelRatio || 1;
+  for (const f of CATALOG) {
+    const btn = document.createElement('button');
+    btn.className = 'item';
+    btn.disabled = coins < f.price;               // grey if she can't pay for it yet
+    // A small drawing of the furniture, sized to fit the button
+    const pic = document.createElement('canvas');
+    pic.width = 120 * dpr; pic.height = 96 * dpr;
+    const c = pic.getContext('2d');
+    c.scale(dpr, dpr);
+    const k = Math.min(108 / f.w, 84 / f.h);
+    f.draw(c, 60, 90, f.w * k, f.h * k);
+    btn.append(pic);
+    btn.insertAdjacentHTML('beforeend',
+      `<span class="name">${f.name}</span><span class="price"><span class="coin"></span>${f.price}</span>`);
+    btn.addEventListener('click', () => buy(f));
+    shopItemsEl.append(btn);
+  }
+  shop.classList.add('open');
+}
+
+function buy(f) {
+  if (coins < f.price) return;
+  setCoins(coins - f.price);
+  // New furniture appears in the middle of the room.
+  const it = { id: f.id, x: 0.5, y: 0 };
+  moveItem(it, W / 2, floorTop + (H - floorTop) * 0.5);
+  items.push(it);
+  save();
+  shop.classList.remove('open');
+  const b = itemBox(it);
+  burst(b.x, b.y - b.h / 2, 32);
+  happySound();
+  showToast(`Fais glisser ${f.mine} où tu veux !`);
+}
+
+let toastTimer = 0;
+function showToast(text) {
+  const t = document.getElementById('toast');
+  t.textContent = text; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+document.getElementById('shopBtn').addEventListener('click', openShop);
+document.getElementById('closeShop').addEventListener('click', () => shop.classList.remove('open'));
 </script>
 </body>
 </html>

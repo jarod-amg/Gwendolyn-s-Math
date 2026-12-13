@@ -107,7 +107,7 @@
   .item .price .coin { width: 30px; height: 30px; font-size: 16px; }
   .item:disabled { filter: grayscale(1); opacity: .45; }   /* not enough coins yet */
   .item:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 2px 0 #ead7c0; }
-  #closeShop {
+  #closeShop, #closeRooms {
     margin: 22px auto 0; min-height: 80px; padding: 0 40px; border: 0; border-radius: 999px;
     background: #5b2a86; color: #fff; font: inherit; font-size: 34px; font-weight: bold;
     box-shadow: 0 6px 0 #3a1858;
@@ -123,6 +123,72 @@
   }
   #toast.show { opacity: 1; }
 
+  /* Top-left: which room she is in (tap to change room) and her level. */
+  #status {
+    position: fixed; top: max(16px, env(safe-area-inset-top)); left: 16px; z-index: 12;
+    display: flex; flex-direction: column; gap: 8px; align-items: flex-start;
+  }
+  #roomBtn {
+    min-height: 64px; padding: 0 24px; border: 0; border-radius: 999px;
+    background: #fff; color: #5b2a86; font: inherit; font-size: 30px; font-weight: bold;
+    box-shadow: 0 4px 0 #b99be8, 0 6px 16px rgba(0,0,0,.15);
+  }
+  #roomBtn:active { transform: translateY(3px); }
+  #level {
+    display: flex; align-items: center; gap: 10px; padding: 6px 14px; border-radius: 999px;
+    background: rgba(255,255,255,.85); color: #5b2a86; font-size: 22px; font-weight: bold;
+  }
+  #levelBar { width: 110px; height: 16px; border-radius: 999px; background: #eadcff; overflow: hidden; }
+  #levelFill { height: 100%; width: 0; background: linear-gradient(90deg, #a77bff, #ff7aa8); transition: width .5s; }
+
+  /* Quiz: choose × or ÷, and Facile or Difficile. */
+  #modes { display: flex; justify-content: center; gap: 18px; margin-bottom: 10px; flex-wrap: wrap; }
+  .seg { display: flex; background: #eadcff; border-radius: 999px; padding: 4px; }
+  .seg button {
+    min-height: 60px; min-width: 70px; padding: 0 16px; border: 0; border-radius: 999px;
+    background: transparent; color: #5b2a86; font: inherit; font-size: 26px; font-weight: bold;
+  }
+  .seg button.on { background: #5b2a86; color: #fff; }
+
+  /* Shop: paint pots for the walls. */
+  .shopSub { font-size: 32px; font-weight: bold; color: #5b2a86; margin: 22px 0 10px; }
+  #paints { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+  .paint {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    padding: 8px 10px 10px; border: 0; border-radius: 20px; background: #fff;
+    font: inherit; box-shadow: 0 6px 0 #ead7c0;
+  }
+  .paint .pot { width: 64px; height: 56px; border-radius: 12px 12px 18px 18px; border: 4px solid rgba(0,0,0,.12); }
+  .paint .price { display: flex; align-items: center; gap: 4px; font-size: 24px; font-weight: bold; color: #7a4b00; }
+  .paint .price .coin { width: 26px; height: 26px; font-size: 14px; }
+  .paint.now { outline: 5px solid #5b2a86; }
+  .paint:disabled { filter: grayscale(1); opacity: .45; }
+
+  /* Rooms window: one card per room; locked rooms show the level needed. */
+  #rooms {
+    position: fixed; inset: 0; z-index: 20; display: none; align-items: center; justify-content: center;
+    background: rgba(70, 30, 90, .45);
+  }
+  #rooms.open { display: flex; }
+  #roomsCard {
+    width: min(94vw, 760px); max-height: 94vh; overflow-y: auto; box-sizing: border-box; padding: 26px;
+    background: #fffaf0; border-radius: 32px; text-align: center;
+    box-shadow: 0 10px 0 #e2c9a6, 0 20px 40px rgba(0,0,0,.25); animation: pop .25s ease-out;
+  }
+  #roomList { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .roomCard {
+    display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px;
+    border: 0; border-radius: 24px; background: #fff; font: inherit; color: #5b2a86;
+    box-shadow: 0 6px 0 #ead7c0;
+  }
+  .roomCard .mini { width: 100%; height: 90px; border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; }
+  .roomCard .mini .wall { flex: 3; }
+  .roomCard .mini .floor { flex: 2; }
+  .roomCard .rname { font-size: 30px; font-weight: bold; }
+  .roomCard .lock { font-size: 22px; color: #8a6aa8; }
+  .roomCard.here { outline: 5px solid #5b2a86; }
+  .roomCard:disabled { filter: grayscale(.8); opacity: .55; }
+
   /* Coin that flies from the quiz up to the counter. */
   #flyCoin { position: fixed; z-index: 40; display: none; pointer-events: none;
              transition: transform .8s cubic-bezier(.5,-0.4,.6,1), opacity .2s .7s; }
@@ -133,6 +199,10 @@
 <canvas id="fx"></canvas>
 
 <div id="coins"><div class="coin"></div><span id="coinCount">0</span></div>
+<div id="status">
+  <button id="roomBtn">Chambre</button>
+  <div id="level"><span id="levelText">Niveau 1</span><div id="levelBar"><div id="levelFill"></div></div></div>
+</div>
 <div id="bar">
   <button id="mathBtn" class="bigBtn">Maths !</button>
   <button id="shopBtn" class="bigBtn">Boutique</button>
@@ -140,6 +210,10 @@
 
 <div id="quiz">
   <div id="card">
+    <div id="modes">
+      <div class="seg" id="opSeg"><button data-op="x">×</button><button data-op="d">÷</button></div>
+      <div class="seg" id="hardSeg"><button data-hard="0">Facile ★</button><button data-hard="1">Difficile ★★</button></div>
+    </div>
     <div id="question"></div>
     <div id="answers"></div>
     <div id="feedback"></div>
@@ -150,7 +224,16 @@
   <div id="shopCard">
     <div class="shopTitle">Boutique</div>
     <div id="shopItems"></div>
+    <div class="shopSub">Peinture pour les murs</div>
+    <div id="paints"></div>
     <button id="closeShop">Fermer</button>
+  </div>
+</div>
+<div id="rooms">
+  <div id="roomsCard">
+    <div class="shopTitle">Mes salles</div>
+    <div id="roomList"></div>
+    <button id="closeRooms" class="closeBtn">Fermer</button>
   </div>
 </div>
 <div id="toast"></div>
@@ -187,17 +270,64 @@ const CATALOG = [
   { id: 'photo', name: 'Photo',    mine: 'ta photo',      price: 4,  w: 0.22, h: 0.18, draw: drawPhoto },
   { id: 'shelf', name: 'Étagères', mine: 'tes étagères',  price: 6,  w: 0.30, h: 0.44, draw: drawShelf },
   { id: 'bed',   name: 'Lit',      mine: 'ton lit',       price: 10, w: 0.58, h: 0.30, draw: drawBed },
+  { id: 'ladder', name: 'Échelle', mine: 'ton échelle',   price: 5,  w: 0.18, h: 0.60, draw: drawLadder },
+  { id: 'desk',  name: 'Bureau',   mine: 'ton bureau',    price: 8,  w: 0.44, h: 0.30, draw: drawDesk },
+  { id: 'chair', name: 'Chaise roulante', mine: 'ta chaise', price: 6, w: 0.20, h: 0.32, draw: drawChair },
 ];
 const byId = Object.fromEntries(CATALOG.map((f) => [f.id, f]));
 
-// ===== Saving: coins and furniture stay on this tablet when the game is closed =====
+// ===== Wall paint colors (main color, stripe color) =====
+const PAINT_PRICE = 2;
+const PAINTS = [
+  ['#ffd6e7', '#ffc6dd'],   // pink
+  ['#d6f5e3', '#c3eed5'],   // mint
+  ['#fff1bf', '#ffe8a0'],   // yellow
+  ['#e6dcff', '#d9ccff'],   // lavender
+  ['#d6ecff', '#c2e2ff'],   // sky blue
+  ['#ffe0cc', '#ffd1b3'],   // peach
+  ['#f8f8f8', '#ececec'],   // white
+];
+
+// ===== Rooms: a new room opens at each new level =====
+// floor: [top color, bottom color, line color] for planks, or 'tiles' for a checkered kitchen floor.
+const ROOMS = [
+  { id: 'bedroom', name: 'Chambre', level: 1, paint: 0, floor: ['#d99a5b', '#e8b37a', 'rgba(120,60,20,.25)'] },
+  { id: 'living',  name: 'Salon',   level: 2, paint: 1, floor: ['#e3b98a', '#f0d0a8', 'rgba(130,80,30,.22)'] },
+  { id: 'kitchen', name: 'Cuisine', level: 3, paint: 2, floor: 'tiles' },
+  { id: 'attic',   name: 'Grenier', level: 4, paint: 3, floor: ['#9c6438', '#b97a4a', 'rgba(60,30,10,.3)'] },
+];
+const roomById = Object.fromEntries(ROOMS.map((r) => [r.id, r]));
+// Total coins ever earned needed to reach each level (level 1 = 0, level 2 = 15, ...).
+const LEVELS = [0, 15, 40, 80];
+function levelFor(n) { let l = 1; LEVELS.forEach((need, i) => { if (n >= need) l = i + 1; }); return l; }
+
+// ===== Saving: coins, rooms and furniture stay on this tablet when the game is closed =====
 // Furniture positions are stored as parts of the screen (0 to 1), anchored at the bottom middle.
 const SAVE_KEY = 'gwendolyns-math';
 function load() { try { return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; } catch { return {}; } }
-function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify({ coins, items })); } catch {} }
 const saved = load();
 let coins = Number(saved.coins) || 0;
-let items = Array.isArray(saved.items) ? saved.items.filter((it) => byId[it.id]) : [];
+// Older saves had one room: move its furniture into the bedroom, and count what was spent as earned.
+if (!saved.rooms && Array.isArray(saved.items)) {
+  saved.rooms = { bedroom: { items: saved.items } };
+  saved.earned = coins + saved.items.reduce((sum, it) => sum + (byId[it.id] ? byId[it.id].price : 0), 0);
+}
+let earned = Number(saved.earned) || coins;     // all coins ever won (for levels)
+let mode = { op: 'x', hard: false, ...(saved.mode || {}) };
+const rooms = {};
+for (const r of ROOMS) {
+  const s = (saved.rooms || {})[r.id] || {};
+  rooms[r.id] = {
+    items: Array.isArray(s.items) ? s.items.filter((it) => byId[it.id]) : [],
+    paint: PAINTS[s.paint] ? s.paint : r.paint,
+    win: s.win && typeof s.win.x === 'number' ? s.win : { x: 0.5, y: 0.5 },   // window center: part of width, part of wall
+  };
+}
+let roomId = roomById[saved.room] && levelFor(earned) >= roomById[saved.room].level ? saved.room : 'bedroom';
+let items = rooms[roomId].items;                // furniture in the room she is in
+function save() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ coins, earned, mode, room: roomId, rooms })); } catch {}
+}
 document.getElementById('coinCount').textContent = coins;
 function setCoins(n) { coins = n; document.getElementById('coinCount').textContent = n; save(); }
 
@@ -215,25 +345,39 @@ function heroSize(y) {
 
 // ===== Drawing the room =====
 function drawRoom() {
-  // Wall with soft stripes
-  ctx.fillStyle = '#ffd6e7'; ctx.fillRect(0, 0, W, floorTop);
-  ctx.fillStyle = '#ffc6dd';
+  const here = rooms[roomId], kind = roomById[roomId];
+  // Wall with soft stripes, in the paint she chose
+  const [wall, stripeColor] = PAINTS[here.paint];
+  ctx.fillStyle = wall; ctx.fillRect(0, 0, W, floorTop);
+  ctx.fillStyle = stripeColor;
   const stripe = 48;
   for (let x = 0; x < W; x += stripe * 2) ctx.fillRect(x, 0, stripe, floorTop);
 
-  // Floor: warm wooden planks
-  const g = ctx.createLinearGradient(0, floorTop, 0, H);
-  g.addColorStop(0, '#d99a5b'); g.addColorStop(1, '#e8b37a');
-  ctx.fillStyle = g; ctx.fillRect(0, floorTop, W, H - floorTop);
-  ctx.strokeStyle = 'rgba(120, 60, 20, .25)'; ctx.lineWidth = 2;
+  // Floor: wooden planks, or checkered tiles in the kitchen
   let rowH = 22, y = floorTop, row = 0;
-  while (y < H) {
-    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
-    const plank = 180 + rowH * 4, shift = (row % 2) * plank / 2;
-    for (let x = -shift; x < W; x += plank) {
-      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + rowH); ctx.stroke();
+  if (kind.floor === 'tiles') {
+    while (y < H) {
+      const tile = W / 10;
+      for (let i = 0, x = 0; x < W; x += tile, i++) {
+        ctx.fillStyle = (i + row) % 2 ? '#ffffff' : '#9fd8f5';
+        ctx.fillRect(x, y, tile, rowH + 1);
+      }
+      y += rowH; rowH *= 1.12; row++;
     }
-    y += rowH; rowH *= 1.12; row++;   // rows get taller toward the front
+  } else {
+    const [top, bottom, line] = kind.floor;
+    const g = ctx.createLinearGradient(0, floorTop, 0, H);
+    g.addColorStop(0, top); g.addColorStop(1, bottom);
+    ctx.fillStyle = g; ctx.fillRect(0, floorTop, W, H - floorTop);
+    ctx.strokeStyle = line; ctx.lineWidth = 2;
+    while (y < H) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+      const plank = 180 + rowH * 4, shift = (row % 2) * plank / 2;
+      for (let x = -shift; x < W; x += plank) {
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + rowH); ctx.stroke();
+      }
+      y += rowH; rowH *= 1.12; row++;   // rows get taller toward the front
+    }
   }
 
   // Baseboard where wall meets floor
@@ -243,9 +387,24 @@ function drawRoom() {
   drawWindow();
 }
 
+// Where the window is on the wall. Its center is stored as parts of the width and of the wall height.
+// The box includes the curtains, so she can grab the window by them too.
+function windowBox() {
+  const ww = Math.min(W * 0.36, floorTop * 0.6), wh = ww * 0.8, f = Math.max(8, ww * 0.04);
+  const padX = ww * 0.2 + f * 3, padTop = f * 3, padBottom = f * 3;
+  const win = rooms[roomId].win;
+  const cx = Math.min(W - ww / 2 - padX, Math.max(ww / 2 + padX, win.x * W));
+  const cy = Math.min(floorTop - 18 - wh / 2 - padBottom, Math.max(wh / 2 + padTop, win.y * floorTop));
+  return { wx: cx - ww / 2, wy: cy - wh / 2, ww, wh,
+           left: cx - ww / 2 - padX, right: cx + ww / 2 + padX, top: cy - wh / 2 - padTop, bottom: cy + wh / 2 + padBottom };
+}
+
 function drawWindow() {
-  const ww = Math.min(W * 0.36, floorTop * 0.75), wh = ww * 0.8;
-  const wx = W * 0.5 - ww / 2, wy = Math.max(floorTop * 0.18, floorTop * 0.5 - wh / 2 - 10);
+  const { wx, wy, ww, wh } = windowBox();
+  if (press && press.window) {                    // soft glow while she drags it
+    ctx.fillStyle = 'rgba(255, 255, 255, .45)';
+    roundRect(ctx, wx - 14, wy - 14, ww + 28, wh + 28, 16); ctx.fill();
+  }
 
   // Sky, sun, grass hill, and a cloud that drifts by
   ctx.save();
@@ -468,6 +627,70 @@ function drawBed(c, x, y, w, h) {
   roundRect(c, r - w * 0.08, y - h * 0.6, w * 0.08, h * 0.6, w * 0.03); c.fill();   // footboard (right)
 }
 
+function drawLadder(c, x, y, w, h) {
+  const rail = w * 0.16, l = x - w / 2, r = x + w / 2 - rail;
+  c.fillStyle = WOOD;
+  const rungs = 6;
+  for (let i = 0; i < rungs; i++) {                                    // rungs, from top to bottom
+    const ry = y - h + h * (0.1 + i * 0.8 / (rungs - 1));
+    c.fillRect(l + rail * 0.5, ry, w - rail, h * 0.035);
+  }
+  c.fillStyle = WOOD_DARK;                                             // the two side rails
+  roundRect(c, l, y - h, rail, h, rail * 0.4); c.fill();
+  roundRect(c, r, y - h, rail, h, rail * 0.4); c.fill();
+  c.fillStyle = '#ffd23f';                                             // little caps on top
+  c.beginPath(); c.arc(l + rail / 2, y - h, rail * 0.55, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.arc(r + rail / 2, y - h, rail * 0.55, 0, Math.PI * 2); c.fill();
+}
+
+function drawDesk(c, x, y, w, h) {
+  const l = x - w / 2, top = y - h * 0.72, t = h * 0.1;
+  // Lamp and pencil cup on top
+  c.fillStyle = '#5fb8ff';
+  c.fillRect(l + w * 0.14, top - h * 0.24, w * 0.02, h * 0.24);
+  c.beginPath(); c.moveTo(l + w * 0.06, top - h * 0.18); c.lineTo(l + w * 0.24, top - h * 0.18);
+  c.lineTo(l + w * 0.2, top - h * 0.3); c.lineTo(l + w * 0.1, top - h * 0.3); c.closePath(); c.fill();
+  c.fillStyle = '#ff7aa8'; c.fillRect(l + w * 0.78, top - h * 0.14, w * 0.08, h * 0.14);
+  c.fillStyle = '#ffd23f'; c.fillRect(l + w * 0.79, top - h * 0.24, w * 0.015, h * 0.12);
+  c.fillStyle = '#7ee08a'; c.fillRect(l + w * 0.82, top - h * 0.22, w * 0.015, h * 0.1);
+  // Top board, legs and a drawer box
+  c.fillStyle = WOOD;
+  roundRect(c, l, top, w, t, t * 0.3); c.fill();
+  c.fillRect(l + w * 0.04, top + t, w * 0.06, y - top - t);
+  c.fillStyle = WOOD_DARK;
+  c.fillRect(l + w * 0.6, top + t, w * 0.36, y - top - t);
+  c.fillStyle = WOOD;
+  for (let i = 0; i < 2; i++) {
+    const dy = top + t + (y - top - t) * (0.08 + i * 0.48);
+    roundRect(c, l + w * 0.63, dy, w * 0.3, (y - top - t) * 0.4, 4); c.fill();
+  }
+  c.fillStyle = '#ffd23f';                                             // drawer knobs
+  for (let i = 0; i < 2; i++) {
+    c.beginPath(); c.arc(l + w * 0.78, top + t + (y - top - t) * (0.28 + i * 0.48), h * 0.03, 0, Math.PI * 2); c.fill();
+  }
+}
+
+function drawChair(c, x, y, w, h) {
+  const seatY = y - h * 0.45;
+  // Five legs with little wheels
+  c.strokeStyle = '#6b6b80'; c.lineWidth = Math.max(2, w * 0.06); c.lineCap = 'round';
+  for (const dx of [-0.42, -0.2, 0, 0.2, 0.42]) {
+    c.beginPath(); c.moveTo(x, y - h * 0.12); c.lineTo(x + dx * w, y - h * 0.05); c.stroke();
+  }
+  c.fillStyle = '#3d3d4d';
+  for (const dx of [-0.42, -0.2, 0.2, 0.42]) {
+    c.beginPath(); c.arc(x + dx * w, y - h * 0.035, w * 0.06, 0, Math.PI * 2); c.fill();
+  }
+  c.fillStyle = '#6b6b80'; c.fillRect(x - w * 0.04, seatY, w * 0.08, y - h * 0.12 - seatY);   // pole
+  // Back rest and seat cushion
+  c.fillStyle = '#c9346a';
+  roundRect(c, x - w * 0.36, y - h, w * 0.72, h * 0.5, w * 0.16); c.fill();
+  c.fillStyle = '#ff5d8f';
+  roundRect(c, x - w * 0.3, y - h * 0.94, w * 0.6, h * 0.38, w * 0.12); c.fill();
+  c.fillStyle = '#c9346a';
+  roundRect(c, x - w * 0.48, seatY - h * 0.06, w * 0.96, h * 0.12, h * 0.05); c.fill();
+}
+
 // Where a piece of furniture is on the screen, in pixels.
 function itemBox(it) {
   const f = byId[it.id], u = Math.min(W, H);
@@ -552,11 +775,26 @@ room.addEventListener('pointerdown', (e) => {
   press = { id: e.pointerId, x0: x, y0: y, item: hit, dragging: false,
             ox: hit ? hit.x * W - x : 0, oy: hit ? hit.y * H - y : 0 };
   room.setPointerCapture(e.pointerId);
-  if (!hit) walkTo(x, y);
+  if (!hit) {
+    const wb = windowBox();                       // the window can be dragged along the wall
+    if (x >= wb.left && x <= wb.right && y >= wb.top && y <= wb.bottom) {
+      press.window = true;
+      press.ox = wb.wx + wb.ww / 2 - x; press.oy = wb.wy + wb.wh / 2 - y;
+    } else walkTo(x, y);
+  }
 });
 
 room.addEventListener('pointermove', (e) => {
-  if (!press || e.pointerId !== press.id || !press.item) return;
+  if (!press || e.pointerId !== press.id) return;
+  if (press.window) {
+    const win = rooms[roomId].win;
+    win.x = (e.clientX + press.ox) / W; win.y = (e.clientY + press.oy) / floorTop;
+    const wb = windowBox();                       // keep it on the wall
+    win.x = (wb.wx + wb.ww / 2) / W; win.y = (wb.wy + wb.wh / 2) / floorTop;
+    press.dragging = true;
+    return;
+  }
+  if (!press.item) return;
   // A small wiggle is still a tap; a real slide starts a drag.
   if (!press.dragging && Math.hypot(e.clientX - press.x0, e.clientY - press.y0) < 12) return;
   press.dragging = true;
@@ -648,33 +886,60 @@ function tone(freq, start, len, type = 'triangle', vol = 0.25) {
 function happySound() { [784, 988, 1175, 1568].forEach((f, i) => tone(f, i * 0.08, 0.35)); }
 function softSound()  { tone(392, 0, 0.3, 'sine', 0.18); tone(330, 0.15, 0.4, 'sine', 0.18); }
 
-// ===== Math quiz: one times-table fact, 4 answers =====
+// ===== Math quiz: one fact (× or ÷), 4 answers =====
+// Facile: one number is 2, 3, 4, 5, 10 or 11 (1 coin). Difficile: both numbers 6 to 12 (2 coins).
 let current = null, lastFact = '';
 const quiz = document.getElementById('quiz'), questionEl = document.getElementById('question');
 const answersEl = document.getElementById('answers'), feedbackEl = document.getElementById('feedback');
 const nextBtn = document.getElementById('nextBtn'), coinCountEl = document.getElementById('coinCount');
 
 function rand(lo, hi) { return lo + Math.floor(Math.random() * (hi - lo + 1)); }
+function pick(arr) { return arr[rand(0, arr.length - 1)]; }
 function shuffle(arr) {
   for (let i = arr.length - 1; i > 0; i--) { const j = rand(0, i); [arr[i], arr[j]] = [arr[j], arr[i]]; }
   return arr;
 }
 
-// Pick a fact from 2 x 2 up to 12 x 12 (never the same one twice in a row).
+// Pick a fact for the chosen mode (never the same one twice in a row).
 function newFact() {
-  let a, b;
-  do { a = rand(2, 12); b = rand(2, 12); } while (`${a}x${b}` === lastFact);
-  lastFact = `${a}x${b}`;
+  let a, b, key;
+  do {
+    if (mode.hard) { a = rand(6, 12); b = rand(6, 12); }
+    else { a = pick([2, 3, 4, 5, 10, 11]); b = rand(2, 12); if (Math.random() < 0.5) [a, b] = [b, a]; }
+    key = `${mode.op}${a}x${b}`;
+  } while (key === lastFact);
+  lastFact = key;
+  if (mode.op === 'd') {
+    // Division from the same tables: (a × b) ÷ a = b
+    const answer = b;
+    const near = [b + 1, b - 1, b + 2, b - 2, a, b + 3, b - 3];
+    const wrong = shuffle([...new Set(near.filter((n) => n > 0 && n !== answer))]).slice(0, 3);
+    return { text: `${a * b} ÷ ${a}`, answer, choices: shuffle([answer, ...wrong]) };
+  }
   const answer = a * b;
   // Wrong choices that look believable: a nearby table row, or close numbers.
   const near = [(a + 1) * b, (a - 1) * b, a * (b + 1), a * (b - 1), answer + 1, answer - 1, answer + 2, answer - 2, answer + 10, answer - 10];
   const wrong = shuffle([...new Set(near.filter((n) => n > 0 && n !== answer))]).slice(0, 3);
-  return { a, b, answer, choices: shuffle([answer, ...wrong]) };
+  return { text: `${a} × ${b}`, answer, choices: shuffle([answer, ...wrong]) };
 }
+
+// Light up the chosen × / ÷ and Facile / Difficile buttons.
+function showModes() {
+  document.querySelectorAll('#opSeg button').forEach((b) => b.classList.toggle('on', b.dataset.op === mode.op));
+  document.querySelectorAll('#hardSeg button').forEach((b) => b.classList.toggle('on', (b.dataset.hard === '1') === mode.hard));
+}
+document.querySelectorAll('#opSeg button').forEach((b) => b.addEventListener('click', () => {
+  mode.op = b.dataset.op; save(); openQuiz();
+}));
+document.querySelectorAll('#hardSeg button').forEach((b) => b.addEventListener('click', () => {
+  mode.hard = b.dataset.hard === '1'; save(); openQuiz();
+}));
 
 function openQuiz() {
   current = newFact();
-  questionEl.textContent = `${current.a} × ${current.b} = ?`;
+  current.reward = mode.hard ? 2 : 1;
+  showModes();
+  questionEl.textContent = `${current.text} = ?`;
   feedbackEl.textContent = '';
   nextBtn.style.display = 'none';
   answersEl.className = '';
@@ -696,23 +961,23 @@ function choose(n, btn) {
   if (n === current.answer) {
     btn.classList.add('right');
     buttons.filter((b) => b !== btn).forEach((b) => b.classList.add('faded'));
-    feedbackEl.textContent = 'Bravo ! +1 pièce d\'or';
+    feedbackEl.textContent = current.reward > 1 ? `Bravo ! +${current.reward} pièces d'or` : 'Bravo ! +1 pièce d\'or';
     happySound();
     const r = btn.getBoundingClientRect();
     burst(r.left + r.width / 2, r.top + r.height / 2);
-    flyCoinFrom(r);
+    flyCoinFrom(r, current.reward);
     setTimeout(closeQuiz, 1500);
   } else {
     // Gently show the right answer, then let her continue when ready.
     buttons.forEach((b) => b.classList.add(Number(b.textContent) === current.answer ? 'right' : 'faded'));
-    feedbackEl.textContent = `Presque ! ${current.a} × ${current.b} = ${current.answer}`;
+    feedbackEl.textContent = `Presque ! ${current.text} = ${current.answer}`;
     softSound();
     nextBtn.style.display = 'block';
   }
 }
 
 // A coin flies from the answer up to the counter, then the counter goes up.
-function flyCoinFrom(r) {
+function flyCoinFrom(r, n) {
   const coin = document.getElementById('flyCoin'), target = document.querySelector('#coins .coin').getBoundingClientRect();
   coin.style.transition = 'none';
   coin.style.left = `${r.left + r.width / 2 - 24}px`; coin.style.top = `${r.top + r.height / 2 - 24}px`;
@@ -723,7 +988,9 @@ function flyCoinFrom(r) {
   coin.style.opacity = '0';
   setTimeout(() => {
     coin.style.display = 'none';
-    setCoins(coins + 1);
+    earned += n;
+    setCoins(coins + n);
+    showLevel(true);
     const box = document.getElementById('coins');
     box.classList.add('bump'); setTimeout(() => box.classList.remove('bump'), 180);
     burst(target.left + 24, target.top + 24, 18);
@@ -757,7 +1024,30 @@ function openShop() {
     btn.addEventListener('click', () => buy(f));
     shopItemsEl.append(btn);
   }
+  // Paint pots: tap one to paint the walls of this room
+  const paintsEl = document.getElementById('paints');
+  paintsEl.innerHTML = '';
+  PAINTS.forEach(([wall, stripe], i) => {
+    const btn = document.createElement('button');
+    const now = rooms[roomId].paint === i;
+    btn.className = 'paint' + (now ? ' now' : '');
+    btn.disabled = !now && coins < PAINT_PRICE;
+    btn.innerHTML = `<span class="pot" style="background: repeating-linear-gradient(90deg, ${wall} 0 10px, ${stripe} 10px 20px)"></span>` +
+      `<span class="price"><span class="coin"></span>${PAINT_PRICE}</span>`;
+    btn.addEventListener('click', () => paintWalls(i));
+    paintsEl.append(btn);
+  });
   shop.classList.add('open');
+}
+
+function paintWalls(i) {
+  if (rooms[roomId].paint === i || coins < PAINT_PRICE) return;
+  rooms[roomId].paint = i;
+  setCoins(coins - PAINT_PRICE);
+  shop.classList.remove('open');
+  burst(W / 2, floorTop * 0.5, 40);
+  happySound();
+  showToast('Les murs sont tout beaux !');
 }
 
 function buy(f) {
@@ -785,6 +1075,59 @@ function showToast(text) {
 
 document.getElementById('shopBtn').addEventListener('click', openShop);
 document.getElementById('closeShop').addEventListener('click', () => shop.classList.remove('open'));
+
+// ===== Levels and rooms =====
+const roomsEl = document.getElementById('rooms');
+let shownLevel = levelFor(earned);
+
+// Show the level and how full the bar is. After winning coins, celebrate a new level.
+function showLevel(celebrate) {
+  const lvl = levelFor(earned);
+  document.getElementById('levelText').textContent = `Niveau ${lvl}`;
+  const from = LEVELS[lvl - 1], to = LEVELS[lvl];
+  document.getElementById('levelFill').style.width = to ? `${Math.round(100 * (earned - from) / (to - from))}%` : '100%';
+  if (celebrate && lvl > shownLevel) {
+    const opened = ROOMS.find((r) => r.level === lvl);
+    setTimeout(() => {
+      burst(W / 2, H / 2, 60); happySound();
+      showToast(opened ? `Niveau ${lvl} ! Nouvelle salle : ${opened.name}` : `Niveau ${lvl} !`);
+    }, 400);
+  }
+  shownLevel = lvl;
+}
+
+function openRooms() {
+  const listEl = document.getElementById('roomList'), lvl = levelFor(earned);
+  listEl.innerHTML = '';
+  for (const r of ROOMS) {
+    const btn = document.createElement('button');
+    btn.className = 'roomCard' + (r.id === roomId ? ' here' : '');
+    btn.disabled = lvl < r.level;
+    const [wall] = PAINTS[rooms[r.id].paint];
+    const floor = r.floor === 'tiles' ? 'repeating-conic-gradient(#9fd8f5 0 25%, #fff 0 50%) 0 0 / 24px 24px' : r.floor[0];
+    btn.innerHTML = `<span class="mini"><span class="wall" style="background:${wall}"></span><span class="floor" style="background:${floor}"></span></span>` +
+      `<span class="rname">${r.name}</span>` +
+      (btn.disabled ? `<span class="lock">🔒 Niveau ${r.level}</span>` : '');
+    btn.addEventListener('click', () => goToRoom(r.id));
+    listEl.append(btn);
+  }
+  roomsEl.classList.add('open');
+}
+
+function goToRoom(id) {
+  roomsEl.classList.remove('open');
+  if (id === roomId) return;
+  roomId = id;
+  items = rooms[id].items;
+  Object.assign(hero, { fx: 0.5, fy: 0.55, tx: 0.5, ty: 0.55, moving: false });
+  document.getElementById('roomBtn').textContent = roomById[id].name;
+  save();
+}
+
+document.getElementById('roomBtn').addEventListener('click', openRooms);
+document.getElementById('closeRooms').addEventListener('click', () => roomsEl.classList.remove('open'));
+document.getElementById('roomBtn').textContent = roomById[roomId].name;
+showLevel(false);
 </script>
 </body>
 </html>
